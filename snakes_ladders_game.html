@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snakes and Ladders</title>
+    <style>
+        :root {
+            --board-size: 600px;
+            --cell-size: calc(var(--board-size) / 10);
+            --token-size: calc(var(--cell-size) * 0.4);
+            --bg-color: #f0f8ff;
+            --border-color: #2c3e50;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            color: white;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            font-size: 2.5em;
+        }
+
+        /* Game Setup Screen */
+        #setup-container {
+            padding: 25px;
+            background-color: white;
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+            width: 300px;
+        }
+
+        #setup-container h2 { margin-top: 0; text-align: center; color: var(--border-color); }
+        #setup-container label { display: block; margin-top: 15px; margin-bottom: 5px; font-weight: bold; color: var(--border-color); }
+        #setup-container input { width: 100%; padding: 10px; box-sizing: border-box; border: 2px solid #ddd; border-radius: 6px; font-size: 14px; }
+        #setup-container button { width: 100%; padding: 12px; margin-top: 20px; background: linear-gradient(45deg, #28a745, #20c997); color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; transition: transform 0.2s; }
+        #setup-container button:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+
+        /* Game Area */
+        #game-area { display: flex; gap: 30px; align-items: flex-start; }
+        #board-wrapper { position: relative; width: var(--board-size); height: var(--board-size); }
+
+        #board {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            grid-template-rows: repeat(10, 1fr);
+            width: 100%;
+            height: 100%;
+            border: 4px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+        }
+
+        .cell {
+            width: var(--cell-size);
+            height: var(--cell-size);
+            box-sizing: border-box;
+            border: 1px solid #bdc3c7;
+            position: relative;
+            background-color: #ecf0f1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cell:nth-child(odd) {
+            background-color: #f8f9fa;
+        }
+        
+        .cell-number {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            font-size: 12px;
+            font-weight: bold;
+            color: var(--border-color);
+            background: rgba(255,255,255,0.8);
+            padding: 2px 4px;
+            border-radius: 3px;
+            z-index: 5;
+        }
+
+        /* Enhanced Snake and Ladder Styles */
+        .ladder-cell {
+            background: linear-gradient(135deg, #f39c12, #e67e22) !important;
+            position: relative;
+        }
+
+        .snake-cell {
+            background: linear-gradient(135deg, #e74c3c, #c0392b) !important;
+            position: relative;
+        }
+
+        .ladder-icon {
+            position: absolute;
+            width: 70%;
+            height: 70%;
+            background-image: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MCA1MCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InNpZGVHcmFkIiB4MT0iMCUiIHkxPSIwJSIgeDI9IjEwMCUiIHkyPSIwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiM4QjQ1MTM7c3RvcC1vcGFjaXR5OjEiIC8+CiAgICAgIDxzdG9wIG9mZnNldD0iNTAlIiBzdHlsZT0ic3RvcC1jb2xvcjojQTA1MjJEO3N0b3Atb3BhY2l0eToxIiAvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiM4QjQ1MTM7c3RvcC1vcGFjaXR5OjEiIC8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogID48L2RlZnM+CiAgPCEtLSBMZWZ0IHNpZGUgLS0+CiAgPHJlY3QgeD0iOCIgeT0iNSIgd2lkdGg9IjYiIGhlaWdodD0iNDAiIGZpbGw9InVybCgjc2lkZUdyYWQpIiByeD0iMyIvPgogIDwhLS0gUmlnaHQgc2lkZSAtLT4KICA8cmVjdCB4PSIzNiIgeT0iNSIgd2lkdGg9IjYiIGhlaWdodD0iNDAiIGZpbGw9InVybCgjc2lkZUdyYWQpIiByeD0iMyIvPgogIDwhLS0gUnVuZ3MgLS0+CiAgPHJlY3QgeD0iMTAiIHk9IjEwIiB3aWR0aD0iMzAiIGhlaWdodD0iNCIgZmlsbD0idXJsKCNzaWRlR3JhZCkiIHJ4PSIyIi8+CiAgPHJlY3QgeD0iMTAiIHk9IjE4IiB3aWR0aD0iMzAiIGhlaWdodD0iNCIgZmlsbD0idXJsKCNzaWRlR3JhZCkiIHJ4PSIyIi8+CiAgPHJlY3QgeD0iMTAiIHk9IjI2IiB3aWR0aD0iMzAiIGhlaWdodD0iNCIgZmlsbD0idXJsKCNzaWRlR3JhZCkiIHJ4PSIyIi8+CiAgPHJlY3QgeD0iMTAiIHk9IjM0IiB3aWR0aD0iMzAiIGhlaWdodD0iNCIgZmlsbD0idXJsKCNzaWRlR3JhZCkiIHJ4PSIyIi8+Cjwvc3ZnPg==');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            z-index: 3;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .snake-icon {
+            position: absolute;
+            width: 80%;
+            height: 80%;
+            background-image: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MCA1MCI+CiAgPGRlZnM+CiAgICA8cmFkaWFsR3JhZGllbnQgaWQ9InNuYWtlR3JhZCIgY3g9IjUwJSIgY3k9IjUwJSIgcj0iNTAlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzI3YWU2MDtzdG9wLW9wYWNpdHk6MSIgLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI1MCUiIHN0eWxlPSJzdG9wLWNvbG9yOiMxZTdlMzQ7c3RvcC1vcGFjaXR5OjEiIC8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6IzE1NTcyNDtzdG9wLW9wYWNpdHk6MSIgLz4KICAgIDwvcmFkaWFsR3JhZGllbnQ+CiAgPC9kZWZzPgogIDwhLS0gU25ha2UgYm9keSAtLT4KICA8cGF0aCBkPSJNIDQwLDQ1IEMgNDAsNDUgMTAsMzUgMTAsMjUgQyAxMCwxNSA0MCw1IDQwLDUiIHN0cm9rZT0idXJsKCNzbmFrZUdyYWQpIiBzdHJva2Utd2lkdGg9IjgiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0gNDAsNDUgQyA0MCw0NSAxMCwzNSAxMCwyNSBDIDEwLDE1IDQwLDUgNDAsNSIgc3Ryb2tlPSIjMmVjYzcxIiBzdHJva2Utd2lkdGg9IjUiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDwhLS0gU25ha2UgaGVhZCAtLT4KICA8Y2lyY2xlIGN4PSI0MCIgY3k9IjgiIHI9IjciIGZpbGw9InVybCgjc25ha2VHcmFkKSIvPgogIDwhLS0gRXllIC0tPgogIDxjaXJjbGUgY3g9IjQyIiBjeT0iNiIgcj0iMiIgZmlsbD0iI2ZmZiIvPgogIDxjaXJjbGUgY3g9IjQyIiBjeT0iNSIgcj0iMSIgZmlsbD0iIzAwMCIvPgo8L3N2Zz4=');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            z-index: 3;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .special-info {
+            position: absolute;
+            bottom: 2px;
+            right: 3px;
+            font-size: 10px;
+            font-weight: bold;
+            color: white;
+            background: rgba(0,0,0,0.7);
+            padding: 1px 3px;
+            border-radius: 2px;
+            z-index: 6;
+        }
+        
+        .player-token {
+            width: var(--token-size);
+            height: var(--token-size);
+            border-radius: 50%;
+            position: absolute;
+            z-index: 10;
+            border: 3px solid white;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.6);
+            transition: all 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.7);
+            font-size: 12px;
+        }
+
+        .player-token.moving {
+            transform: scale(1.2) translate(-50%, -50%);
+            z-index: 15;
+        }
+
+        #controls { 
+            width: 220px; 
+            text-align: center; 
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+            border: 2px solid var(--border-color);
+        }
+        
+        #turn-info { 
+            font-size: 20px; 
+            margin-bottom: 20px; 
+            padding: 15px; 
+            border: 2px solid var(--border-color); 
+            border-radius: 8px; 
+            background-color: #f8f9fa;
+            font-weight: bold;
+        }
+        
+        #roll-dice { 
+            width: 100%; 
+            padding: 15px; 
+            font-size: 18px; 
+            font-weight: bold;
+            cursor: pointer; 
+            background: linear-gradient(45deg, #007bff, #0056b3); 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            transition: all 0.3s; 
+        }
+        
+        #roll-dice:disabled { 
+            background: linear-gradient(45deg, #6c757d, #545b62); 
+            cursor: not-allowed; 
+            transform: none;
+        }
+        
+        #roll-dice:not(:disabled):hover { 
+            transform: translateY(-2px); 
+            box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+        }
+        
+        #dice-result { 
+            font-size: 24px; 
+            font-weight: bold; 
+            margin-top: 20px; 
+            padding: 10px;
+            background: linear-gradient(45deg, #ffc107, #fd7e14);
+            color: white;
+            border-radius: 8px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .winner-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(45deg, #28a745, #20c997);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            font-size: 24px;
+            font-weight: bold;
+            text-align: center;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            z-index: 1000;
+            animation: bounce 0.5s ease-out;
+        }
+
+        @keyframes bounce {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .hidden { display: none !important; }
+
+        /* Legend */
+        #legend {
+            margin-top: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            border: 2px solid var(--border-color);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 5px 0;
+            font-size: 14px;
+            font-weight: bold;
+            color: var(--border-color);
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🐍🪜 Snakes and Ladders 🎲</h1>
+
+    <div id="setup-container">
+        <h2>Game Setup</h2>
+        <label for="player-count">Number of Players (2-6):</label>
+        <input type="number" id="player-count" value="2" min="2" max="6">
+        <div id="player-names"></div>
+        <button id="start-game">Start Game</button>
+    </div>
+
+    <div id="game-area" class="hidden">
+        <div id="board-wrapper">
+            <div id="board"></div>
+        </div>
+        <div id="controls">
+            <h3 id="turn-info"></h3>
+            <button id="roll-dice">🎲 Roll Dice</button>
+            <div id="dice-result">Dice: -</div>
+            
+            <div id="legend">
+                <h4 style="margin-top: 0; color: #2c3e50;">Legend:</h4>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: linear-gradient(135deg, #f39c12, #e67e22);"></div>
+                    Ladder (moves up)
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: linear-gradient(135deg, #e74c3c, #c0392b);"></div>
+                    Snake (moves down)
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Define snakes and ladders positions
+            const specials = {
+                1: 38,   // Ladder
+                4: 14,   // Ladder  
+                9: 31,   // Ladder
+                21: 42,  // Ladder
+                28: 84,  // Ladder
+                51: 67,  // Ladder
+                71: 91,  // Ladder
+                80: 100, // Ladder
+                98: 79,  // Snake
+                95: 56,  // Snake
+                93: 73,  // Snake
+                87: 36,  // Snake
+                64: 60,  // Snake
+                62: 19,  // Snake
+                54: 34,  // Snake
+                48: 26   // Snake
+            };
+            
+            const playerColors = ['#dc3545', '#007bff', '#28a745', '#ffc107', '#17a2b8', '#6f42c1'];
+            const playerLabels = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'];
+
+            const board = document.getElementById('board');
+            const playerCountInput = document.getElementById('player-count');
+            const playerNamesDiv = document.getElementById('player-names');
+            const startGameBtn = document.getElementById('start-game');
+            const setupContainer = document.getElementById('setup-container');
+            const gameArea = document.getElementById('game-area');
+            const turnInfo = document.getElementById('turn-info');
+            const rollDiceBtn = document.getElementById('roll-dice');
+            const diceResult = document.getElementById('dice-result');
+
+            let players = [];
+            let currentPlayerIndex = 0;
+            let gameActive = false;
+            let isAnimating = false;
+
+            function createBoard() {
+                // Create the board layout (1-100, snake pattern)
+                const numbers = [];
+                for (let i = 0; i < 10; i++) {
+                    const row = [];
+                    for (let j = 1; j <= 10; j++) { 
+                        row.push(i * 10 + j); 
+                    }
+                    // Reverse every other row to create snake pattern
+                    if (i % 2 !== 0) { 
+                        row.reverse(); 
+                    }
+                    numbers.push(...row);
+                }
+                // Reverse to start from bottom
+                numbers.reverse();
+
+                board.innerHTML = '';
+                
+                // Create cells
+                for (const num of numbers) {
+                    const cell = document.createElement('div');
+                    cell.classList.add('cell');
+                    cell.id = `cell-${num}`;
+                    
+                    const cellNumber = document.createElement('div');
+                    cellNumber.classList.add('cell-number');
+                    cellNumber.textContent = num;
+                    cell.appendChild(cellNumber);
+                    
+                    // Check if this cell has a special (snake or ladder)
+                    if (specials[num]) {
+                        const target = specials[num];
+                        const isLadder = target > num;
+                        
+                        if (isLadder) {
+                            cell.classList.add('ladder-cell');
+                            const ladderIcon = document.createElement('div');
+                            ladderIcon.classList.add('ladder-icon');
+                            cell.appendChild(ladderIcon);
+                        } else {
+                            cell.classList.add('snake-cell');
+                            const snakeIcon = document.createElement('div');
+                            snakeIcon.classList.add('snake-icon');
+                            cell.appendChild(snakeIcon);
+                        }
+                        
+                        // Add info about where it leads
+                        const info = document.createElement('div');
+                        info.classList.add('special-info');
+                        info.textContent = `→${target}`;
+                        cell.appendChild(info);
+                    }
+                    
+                    board.appendChild(cell);
+                }
+            }
+
+            function updatePlayerNameInputs() {
+                const count = parseInt(playerCountInput.value);
+                playerNamesDiv.innerHTML = '';
+                for (let i = 1; i <= count; i++) {
+                    const div = document.createElement('div');
+                    const label = document.createElement('label');
+                    label.htmlFor = `player${i}-name`;
+                    label.innerText = `Player ${i} Name:`;
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.id = `player${i}-name`;
+                    input.className = 'player-name-input';
+                    input.value = `Player ${i}`;
+                    input.style.marginBottom = '10px';
+                    div.appendChild(label);
+                    div.appendChild(input);
+                    playerNamesDiv.appendChild(div);
+                }
+            }
+
+            function initializeGame() {
+                const nameInputs = document.querySelectorAll('.player-name-input');
+                players = [];
+                
+                // Remove existing tokens
+                document.querySelectorAll('.player-token').forEach(token => token.remove());
+                
+                nameInputs.forEach((input, index) => {
+                    const token = document.createElement('div');
+                    token.classList.add('player-token');
+                    token.style.backgroundColor = playerColors[index];
+                    token.textContent = playerLabels[index];
+                    token.style.transform = `translate(-50%, -50%)`;
+                    document.getElementById('board-wrapper').appendChild(token);
+                    
+                    players.push({
+                        name: input.value || `Player ${index + 1}`,
+                        position: 0,
+                        color: playerColors[index],
+                        tokenElement: token,
+                        label: playerLabels[index]
+                    });
+                });
+                
+                currentPlayerIndex = 0;
+                gameActive = true;
+                isAnimating = false;
+
+                setupContainer.classList.add('hidden');
+                gameArea.classList.remove('hidden');
+
+                updateUI();
+            }
+
+            function updateUI() {
+                // Position all player tokens
+                players.forEach((player, index) => {
+                    const token = player.tokenElement;
+                    if (player.position > 0) {
+                        const cell = document.getElementById(`cell-${player.position}`);
+                        if (cell) {
+                            const rect = cell.getBoundingClientRect();
+                            const boardRect = board.getBoundingClientRect();
+                            
+                            // Calculate offset for multiple players on same cell
+                            const playersOnSameCell = players.filter(p => p.position === player.position);
+                            const indexOnCell = playersOnSameCell.indexOf(player);
+                            const offsetX = (indexOnCell * 8) - (playersOnSameCell.length * 4);
+                            
+                            token.style.top = `${cell.offsetTop + cell.offsetHeight / 2}px`;
+                            token.style.left = `${cell.offsetLeft + cell.offsetWidth / 2 + offsetX}px`;
+                            token.style.opacity = '1';
+                        }
+                    } else {
+                        // Position off-board (starting position)
+                        token.style.top = `${board.offsetHeight + 20}px`;
+                        token.style.left = `${20 + (index * 50)}px`;
+                        token.style.opacity = '0.5';
+                    }
+                });
+
+                // Update turn info
+                const currentPlayer = players[currentPlayerIndex];
+                turnInfo.textContent = `${currentPlayer.name}'s Turn`;
+                turnInfo.style.color = currentPlayer.color;
+                turnInfo.style.borderColor = currentPlayer.color;
+            }
+
+            async function handleRollDice() {
+                if (!gameActive || isAnimating) return;
+
+                isAnimating = true;
+                rollDiceBtn.disabled = true;
+                
+                // Animate dice roll
+                for (let i = 0; i < 10; i++) {
+                    diceResult.textContent = `Dice: ${Math.floor(Math.random() * 6) + 1}`;
+                    await sleep(50);
+                }
+                
+                const roll = Math.floor(Math.random() * 6) + 1;
+                diceResult.textContent = `Dice: ${roll}`;
+
+                await sleep(500);
+
+                const player = players[currentPlayerIndex];
+                const oldPosition = player.position;
+                let newPosition = (player.position === 0) ? roll : player.position + roll;
+
+                if (newPosition <= 100) {
+                    // Add moving animation class
+                    player.tokenElement.classList.add('moving');
+                    
+                    player.position = newPosition;
+                    updateUI();
+                    await sleep(600);
+                    
+                    // Remove moving animation class
+                    player.tokenElement.classList.remove('moving');
+
+                    // Check for snake or ladder
+                    if (specials[player.position]) {
+                        const targetSquare = specials[player.position];
+                        const isLadder = targetSquare > player.position;
+                        const type = isLadder ? 'Ladder' : 'Snake';
+                        const emoji = isLadder ? '🪜' : '🐍';
+                        
+                        // Show special move message
+                        const message = document.createElement('div');
+                        message.className = 'winner-message';
+                        message.innerHTML = `${emoji} ${player.name} hit a ${type}!<br>Moving to square ${targetSquare}`;
+                        document.body.appendChild(message);
+                        
+                        setTimeout(() => {
+                            document.body.removeChild(message);
+                        }, 2000);
+                        
+                        await sleep(1000);
+                        
+                        player.position = targetSquare;
+                        player.tokenElement.classList.add('moving');
+                        updateUI();
+                        await sleep(600);
+                        player.tokenElement.classList.remove('moving');
+                    }
+                } else {
+                    // Can't move past 100
+                    diceResult.textContent = `Dice: ${roll} (Can't move!)`;
+                }
+
+                // Check for winner
+                if (player.position === 100) {
+                    gameActive = false;
+                    
+                    // Show winner message
+                    const winMessage = document.createElement('div');
+                    winMessage.className = 'winner-message';
+                    winMessage.innerHTML = `🎉 ${player.name} WINS! 🎉<br><br>🏆 Congratulations! 🏆`;
+                    document.body.appendChild(winMessage);
+                    
+                    setTimeout(() => {
+                        document.body.removeChild(winMessage);
+                        startGameBtn.textContent = '🎮 Play Again';
+                        setupContainer.classList.remove('hidden');
+                        gameArea.classList.add('hidden');
+                        document.querySelectorAll('.player-token').forEach(t => t.remove());
+                    }, 3000);
+                    
+                    isAnimating = false;
+                    return;
+                }
+
+                // Next player's turn
+                currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+                updateUI();
+                await sleep(500);
+                
+                diceResult.textContent = 'Dice: -';
+                rollDiceBtn.disabled = false;
+                isAnimating = false;
+            }
+
+            function sleep(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+
+            // Event listeners
+            playerCountInput.addEventListener('change', updatePlayerNameInputs);
+            startGameBtn.addEventListener('click', initializeGame);
+            rollDiceBtn.addEventListener('click', handleRollDice);
+
+            // Initialize the game
+            createBoard();
+            updatePlayerNameInputs();
+        });
+    </script>
+</body>
+</html>
